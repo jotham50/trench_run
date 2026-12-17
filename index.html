@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Rift Runner</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="game"></div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-tl">
+    <div class="label">SCORE</div><div id="score" class="value">0</div>
+    <div class="label small">BEST <span id="hiscore">0</span></div>
+  </div>
+  <div class="hud-tr">
+    <div class="label">WAVE <span id="wave" class="value-inline">1</span></div>
+    <div class="label">TORPEDOES</div>
+    <div id="torps" class="pips"></div>
+  </div>
+  <div class="hud-bl">
+    <div class="label">SHIELD</div>
+    <div id="shield" class="pips shield"></div>
+  </div>
+  <div class="hud-bc">
+    <div id="phase" class="label">APPROACH</div>
+    <div class="progress"><div id="progress-fill"></div><div id="progress-vent"></div></div>
+    <div id="distance" class="label small"></div>
+  </div>
+  <div id="message"></div>
+  <div id="submessage"></div>
+</div>
+
+<div id="crosshair"><div class="ch-ring"></div><div class="ch-dot"></div><div id="lock-label">LOCK</div></div>
+<div id="damage-flash"></div>
+<div id="white-flash"></div>
+
+<!-- Title / game over screen -->
+<div id="overlay">
+  <div class="panel">
+    <h1>RIFT&nbsp;RUNNER</h1>
+    <p class="tag" id="overlay-tag">The Bastion fortress-moon has one weakness: a thermal vent at the end of its service rift.</p>
+    <p class="brief" id="overlay-brief">
+      Fly your Kestrel interceptor across the surface, dive into the rift, survive the
+      gun emplacements, barriers and hunter drones, then put a torpedo into the vent.
+    </p>
+    <div class="controls">
+      <div><b>Mouse / WASD / Arrows</b> steer</div>
+      <div><b>Left click / Space</b> fire cannons</div>
+      <div><b>Right click / E</b> launch torpedo (lock the vent first)</div>
+      <div><b>C</b> cockpit / chase camera &nbsp; <b>M</b> mute &nbsp; <b>P</b> pause</div>
+    </div>
+    <button id="start-btn">LAUNCH</button>
+    <p class="small" id="overlay-foot">Shoot enemy bolts out of the air for points. Shields recharge between waves.</p>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/models.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

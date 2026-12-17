@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------- constants
 const W = 30;                 // rift width
 const H = 36;                 // rift depth
-const ZT = -1200;             // z where the rift begins (surface run before this)
+const ZT = -1800;             // z where the rift begins (surface run before this)
 const SHIELD_MAX = 8;
 const TORPS_PER_RUN = 3;
 const LASER_SPEED = 480;
@@ -29,21 +29,21 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.3;
 container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x020308);
-scene.fog = new THREE.FogExp2(0x05070d, 0.0032);
+scene.background = new THREE.Color(0x060a14);
+scene.fog = new THREE.FogExp2(0x141a26, 0.0022);
 
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 2600);
 scene.add(camera);
 
 // ---------------------------------------------------------------- lighting
-const hemi = new THREE.HemisphereLight(0x8090b8, 0x2a1d14, 0.7);
+const hemi = new THREE.HemisphereLight(0xb0c0e8, 0x6a5040, 1.5);
 scene.add(hemi);
 
-const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
+const sun = new THREE.DirectionalLight(0xfff0dc, 3.6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 const sc = sun.shadow.camera;
@@ -53,9 +53,25 @@ sun.shadow.normalBias = 0.4;
 scene.add(sun, sun.target);
 const SUN_OFFSET = new V3(-70, 120, 30);
 
-const headlight = new THREE.PointLight(0xcfe6ff, 700, 90, 2);
+const headlight = new THREE.PointLight(0xcfe6ff, 900, 110, 2);
 scene.add(headlight);
 
+const fillLights = [];
+for (let i = 0; i < 3; i++) {
+  const l = new THREE.PointLight(0xffc890, 0, 70, 1.6);
+  scene.add(l);
+  fillLights.push(l);
+}
+function updateFillLights(z) {
+  const inRift = z < ZT + 40 && z > G.trenchEnd;
+  const base = Math.floor(z / 40) * 40;
+  fillLights.forEach((l, i) => {
+    const lz = base - i * 40 - 10;
+    const side = (Math.round(lz / 40) % 2) ? 1 : -1;
+    l.position.set(side * (W / 2 - 3), -H * 0.45, lz);
+    l.intensity = inRift ? 800 : 0;
+  });
+}
 const ventLight = new THREE.PointLight(0xff7a20, 0, 140, 2);
 scene.add(ventLight);
 
@@ -100,12 +116,12 @@ scene.add(sky);
 }
 
 // ---------------------------------------------------------------- level materials
-const wallTex = Tex.panels(11, 92, 40);
-const floorTex = Tex.panels(23, 70, 30);
-const surfTex = Tex.panels(37, 84, 46);
-const wallMat = new THREE.MeshStandardMaterial({ map: wallTex.map, bumpMap: wallTex.bump, bumpScale: 1.2, roughness: 0.8, metalness: 0.35, color: 0xb8bcc4 });
-const floorMat = new THREE.MeshStandardMaterial({ map: floorTex.map, bumpMap: floorTex.bump, bumpScale: 1.2, roughness: 0.85, metalness: 0.3, color: 0xa6a8ae });
-const surfMat = new THREE.MeshStandardMaterial({ map: surfTex.map, bumpMap: surfTex.bump, bumpScale: 1.2, roughness: 0.85, metalness: 0.3, color: 0xa9adb6 });
+const wallTex = Tex.panels(11, 128, 44);
+const floorTex = Tex.panels(23, 110, 36);
+const surfTex = Tex.panels(37, 118, 46);
+const wallMat = new THREE.MeshStandardMaterial({ map: wallTex.map, bumpMap: wallTex.bump, bumpScale: 1.2, roughness: 0.8, metalness: 0.35, color: 0xe4e8ef });
+const floorMat = new THREE.MeshStandardMaterial({ map: floorTex.map, bumpMap: floorTex.bump, bumpScale: 1.2, roughness: 0.85, metalness: 0.3, color: 0xd2d5dc });
+const surfMat = new THREE.MeshStandardMaterial({ map: surfTex.map, bumpMap: surfTex.bump, bumpScale: 1.2, roughness: 0.85, metalness: 0.3, color: 0xd6dae2 });
 const greebleMat = new THREE.MeshStandardMaterial({ map: wallTex.map, bumpMap: wallTex.bump, bumpScale: 0.8, roughness: 0.7, metalness: 0.45 });
 const hazardMat = new THREE.MeshStandardMaterial({ map: Tex.hazard(), roughness: 0.6, metalness: 0.4 });
 const lampMat = new THREE.MeshBasicMaterial({ color: 0xffb050, toneMapped: false });
@@ -299,7 +315,7 @@ function buildLevel(wave) {
   level = new THREE.Group();
   scene.add(level);
 
-  const L = Math.min(2400 + 250 * (wave - 1), 4200);
+  const L = Math.min(4800 + 400 * (wave - 1), 8000);
   G.ventZ = ZT - L;
   G.trenchEnd = G.ventZ - 420;
   G.speed = Math.min(70 + 6 * (wave - 1), 110);
@@ -377,9 +393,10 @@ function buildLevel(wave) {
   // ---- lamps (emissive strips)
   const lamps = [], lane = [];
   for (const s of [-1, 1]) {
-    for (let z = ZT - 6; z > G.trenchEnd; z -= 12) {
-      lamps.push([s * (W / 2 - 0.1), -7, z, 0.3, 0.4, 2.2]);
-      lamps.push([s * (W / 2 - 0.1), -H + 6, z - 6, 0.3, 0.4, 2.2]);
+    for (let z = ZT - 6; z > G.trenchEnd; z -= 10) {
+      lamps.push([s * (W / 2 - 0.1), -6, z, 0.3, 0.5, 3]);
+      lamps.push([s * (W / 2 - 0.1), -H / 2, z - 4, 0.3, 0.5, 3]);
+      lamps.push([s * (W / 2 - 0.1), -H + 5, z - 8, 0.3, 0.5, 3]);
     }
   }
   for (let z = ZT - 10; z > G.trenchEnd; z -= 24) lane.push([0, -H + 0.05, z, 0.6, 0.1, 3]);
@@ -419,7 +436,7 @@ function buildLevel(wave) {
   }
 
   // ---- rift events
-  const events = ['wall', 'wall', 'pair', 'floor', 'low', 'high', 'mid', 'side', 'drones'];
+  const events = ['wall', 'pair', 'pair', 'floor', 'battery', 'pods', 'pods', 'gunnest', 'low', 'high', 'mid', 'side', 'drones', 'drones'];
   let z = ZT - 160;
   const runEnd = G.ventZ + 420;
   let lastObstacle = 0;
@@ -428,10 +445,11 @@ function buildLevel(wave) {
     if (['low', 'high', 'mid', 'side'].includes(e) && lastObstacle < 1 && wave < 2 && Math.random() < 0.4) e = 'wall';
     placeEvent(e, z, wave);
     lastObstacle = ['low', 'high', 'mid', 'side'].includes(e) ? 0 : lastObstacle + 1;
-    z -= rand(70, 110) / (1 + 0.08 * (wave - 1));
+    if (!['low', 'high', 'mid', 'side'].includes(e) && Math.random() < 0.5) placeEvent('pods', z - 25, wave);
+    z -= rand(48, 78) / (1 + 0.08 * (wave - 1));
   }
   // the final approach: no barriers, but lots of guns
-  for (let zz = runEnd; zz > G.ventZ + 50; zz -= rand(40, 70)) placeEvent(Math.random() < 0.5 ? 'pair' : 'wall', zz, wave);
+  for (let zz = runEnd; zz > G.ventZ + 50; zz -= rand(35, 55)) placeEvent(['pair', 'battery', 'pods', 'gunnest'][Math.floor(Math.random() * 4)], zz, wave);
 
   // ---- the vent
   const v = Models.vent();
@@ -442,11 +460,12 @@ function buildLevel(wave) {
   ventLight.position.set(0, -H + 6, G.ventZ);
 
   // ---- drone squads
-  droneSpawns = [
+  droneSpawns.push(
     { z: -80, count: 2 + Math.min(wave, 3) },
-    { z: -480, count: 3 + Math.min(wave, 3) },
+    { z: -500, count: 3 + Math.min(wave, 3) },
+    { z: -950, count: 3 + Math.min(wave, 3) },
     { z: ZT + 380, count: 2 + Math.min(wave, 2) },
-  ];
+  );
   droneSpawns.sort((a, b) => b.z - a.z);
 
   level.updateMatrixWorld(true);
@@ -478,6 +497,37 @@ function placeEvent(e, z, wave) {
       const s = Math.random() < 0.5 ? -1 : 1;
       const x0 = s > 0 ? W / 2 - W * 0.55 : -W / 2, x1 = s > 0 ? W / 2 : -W / 2 + W * 0.55;
       barrier(x0, x1, -H, 0, z, 6);
+      break;
+    }
+    case 'battery': {   // a row of guns down one wall
+      const s = Math.random() < 0.5 ? -1 : 1, y = rand(-H + 8, -8);
+      for (let i = 0; i < 3; i++) {
+        const obj = Models.turret();
+        obj.position.set(s * W / 2, y + rand(-3, 3), z - i * 9);
+        obj.rotation.z = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+        level.add(obj);
+        addTarget('turret', obj, obj.userData.head, 2, 2.6, 250);
+      }
+      break;
+    }
+    case 'gunnest': {   // turrets on both walls and the floor at once
+      wallTurret(-1, rand(-H + 6, -5)); wallTurret(1, rand(-H + 6, -5));
+      const obj = Models.turret();
+      obj.position.set(rand(-6, 6), -H, z - 4);
+      level.add(obj);
+      addTarget('turret', obj, obj.userData.head, 2, 2.6, 250);
+      break;
+    }
+    case 'pods': {   // glowing fuel cells bolted to the walls: big bangs
+      const n = 2 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) {
+        const s = Math.random() < 0.5 ? -1 : 1;
+        const obj = Models.pod();
+        obj.position.set(s * W / 2, rand(-H + 5, -5), z - i * rand(5, 9));
+        obj.rotation.z = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+        level.add(obj);
+        addTarget('pod', obj, obj.userData.core, 1, 1.9, 150);
+      }
       break;
     }
     case 'drones': droneSpawns.push({ z: z + 200, count: 1 + Math.min(Math.ceil(wave / 2), 3), rift: true }); break;
@@ -683,6 +733,7 @@ function killTarget(t) {
   G.score += t.score;
   if (t.kind === 'drone') { explode(t.pos, 1.3); scene.remove(t.obj); }
   else if (t.kind === 'tower') explode(t.pos, 2);
+  else if (t.kind === 'pod') { explode(t.pos, 2.2); flash(t.pos, 9000, 0.6, 0x60e0ff); for (let i = 0; i < 40; i++) emit(t.pos, tmp.randomDirection().multiplyScalar(rand(10, 30)), rand(0.4, 0.9), 0.4, 1.1, 1.5); }
   else explode(t.pos, 1.4);
 }
 
@@ -868,6 +919,7 @@ function updatePlayer(dt) {
   sun.position.copy(player.pos).add(SUN_OFFSET);
   sun.target.position.copy(player.pos).add(tmp.set(0, 0, -60));
   sky.position.copy(camera.position);
+  updateFillLights(player.pos.z);
 }
 
 const camPos = new V3(0, 24, 60), camLook = new V3();
@@ -905,6 +957,7 @@ function updateTargets(dt) {
     const ahead = pz - t.pos.z;
     if (t.kind === 'drone') { updateDrone(t, dt, ahead, fireMul); continue; }
     if (t.kind === 'vent') continue;
+    if (t.kind === 'pod') { if (ahead < -40) t.obj.visible = false; continue; }
     if (ahead < -40) { t.obj.visible = false; continue; }   // passed
     if (ahead > 420) continue;
     t.head.lookAt(player.pos);

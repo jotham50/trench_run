@@ -42,7 +42,7 @@ Because it's a static site, it also works on GitHub Pages: Settings â†’ Pages â†
 4. **The vent**: lasers bounce off its shield. Put the crosshair over it until it shows **LOCK**,
    then launch a torpedo. You have three per pass. If you miss, you loop round for another pass.
 
-Each wave is longer and faster, with more guns. Shields recharge between waves.
+Along the way, blow up the glowing blue fuel pods bolted to the walls for big explosions and points. Each wave is longer and faster, with more guns. Shields recharge between waves.
 
 ## Project layout
 

@@ -141,7 +141,7 @@ const G = {
   state: 'title',
   wave: 1,
   score: 0,
-  best: +(localStorage.getItem('riftRunnerBest') || 0),
+  best: (() => { try { return +(localStorage.getItem('riftRunnerBest') || 0); } catch (e) { return 0; } })(),
   shields: SHIELD_MAX,
   torps: TORPS_PER_RUN,
   speed: 70,
@@ -641,7 +641,7 @@ function retryRift() {
 
 function gameOver() {
   G.state = 'over';
-  if (G.score > G.best) { G.best = G.score; localStorage.setItem('riftRunnerBest', G.best); }
+  if (G.score > G.best) { G.best = G.score; try { localStorage.setItem('riftRunnerBest', G.best); } catch (e) { /* storage unavailable */ } }
   $('overlay-tag').textContent = `MISSION FAILED - SCORE ${G.score}`;
   $('overlay-brief').textContent = `You reached wave ${G.wave}. Best: ${G.best}.`;
   $('start-btn').textContent = 'RELAUNCH';

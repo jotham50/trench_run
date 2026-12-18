@@ -178,10 +178,12 @@ const Models = (() => {
 
   // Fuel cell pod mounted on a surface (local +Y away from the mount). Shootable, explodes big.
   const podGlow = new THREE.MeshBasicMaterial({ color: 0x5fe0ff, toneMapped: false });
-  function pod() {
+  const repairGlow = new THREE.MeshBasicMaterial({ color: 0x5dff8a, toneMapped: false });
+  // repair = true gives the green shield-repair variant
+  function pod(repair = false) {
     const g = new THREE.Group();
     g.add(mesh(new THREE.BoxGeometry(2.6, 0.5, 4.2), M.turretBase, 0, 0.25, 0));
-    const core = mesh(new THREE.CapsuleGeometry(0.9, 2.2, 6, 12), podGlow, 0, 1.3, 0);
+    const core = mesh(new THREE.CapsuleGeometry(0.9, 2.2, 6, 12), repair ? repairGlow : podGlow, 0, 1.3, 0);
     core.rotation.x = Math.PI / 2;
     g.add(core);
     for (const z of [-1.4, 0, 1.4]) {

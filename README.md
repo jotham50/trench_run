@@ -42,7 +42,9 @@ Because it's a static site, it also works on GitHub Pages: Settings â†’ Pages â†
 4. **The vent**: lasers bounce off its shield. Put the crosshair over it until it shows **LOCK**,
    then launch a torpedo. You have three per pass. If you miss, you loop round for another pass.
 
-Along the way, blow up the glowing blue fuel pods bolted to the walls for big explosions and points. Each wave is longer and faster, with more guns. Shields recharge between waves.
+Fuel pods are bolted to the rift walls. Blue pods explode and set off every pod, turret and drone within
+18 m, which can chain down a whole section of wall (chained kills earn a growing bonus). Green pods
+repair one point of shield. Each wave is longer and faster, with more guns. Shields recharge between waves.
 
 ## Project layout
 

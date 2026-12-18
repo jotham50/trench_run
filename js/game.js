@@ -308,6 +308,7 @@ function disposeLevel() {
   for (const d of debris) scene.remove(d.m);
   debris.length = 0;
   targets = []; obstacles = []; droneSpawns = []; vent = null;
+  chainQueue.length = 0; chainCount = 0; chainBonus = 0;
 }
 
 function buildLevel(wave) {
@@ -518,16 +519,22 @@ function placeEvent(e, z, wave) {
       addTarget('turret', obj, obj.userData.head, 2, 2.6, 250);
       break;
     }
-    case 'pods': {   // glowing fuel cells bolted to the walls: big bangs
-      const n = 2 + Math.floor(Math.random() * 3);
+    case 'pods': {   // fuel cells bolted to the walls: blue ones blow up their neighbours, green ones repair shields
+      const n = 2 + Math.floor(Math.random() * 4);
+      const side = Math.random() < 0.5 ? -1 : 1;
+      let zz = z;
       for (let i = 0; i < n; i++) {
-        const s = Math.random() < 0.5 ? -1 : 1;
-        const obj = Models.pod();
-        obj.position.set(s * W / 2, rand(-H + 5, -5), z - i * rand(5, 9));
+        const s = Math.random() < 0.75 ? side : -side;   // mostly one wall, so blasts can chain
+        const repair = Math.random() < 0.14;
+        const obj = Models.pod(repair);
+        obj.position.set(s * W / 2, rand(-H + 5, -5), zz);
         obj.rotation.z = s > 0 ? Math.PI / 2 : -Math.PI / 2;
         level.add(obj);
-        addTarget('pod', obj, obj.userData.core, 1, 1.9, 150);
+        const t = addTarget('pod', obj, obj.userData.core, 1, 1.9, repair ? 100 : 150);
+        t.repair = repair;
+        zz -= rand(5, 10);
       }
+      if (Math.random() < 0.5) wallTurret(side, rand(-H + 6, -5));   // a gun guarding the cluster
       break;
     }
     case 'drones': droneSpawns.push({ z: z + 200, count: 1 + Math.min(Math.ceil(wave / 2), 3), rift: true }); break;
@@ -727,13 +734,59 @@ function damagePlayer(n, at) {
   } else if (G.shields <= 2) Sfx.alarm();
 }
 
+// ---- chain reactions: a fuel pod blast sets off pods, turrets and drones nearby
+const CHAIN_RADIUS = 18;
+const chainQueue = [];
+let chainCount = 0, chainBonus = 0;
+function queueChain(src) {
+  for (const t of targets) {
+    if (!t.alive || t.queued || t === src) continue;
+    if (t.kind !== 'pod' && t.kind !== 'turret' && t.kind !== 'drone') continue;
+    const d = t.pos.distanceTo(src.pos);
+    if (d > CHAIN_RADIUS) continue;
+    t.queued = true;
+    chainQueue.push({ t, delay: 0.1 + d * 0.012 });
+  }
+}
+function updateChains(dt) {
+  for (let i = chainQueue.length - 1; i >= 0; i--) {
+    const c = chainQueue[i];
+    c.delay -= dt;
+    if (c.delay > 0) continue;
+    chainQueue.splice(i, 1);
+    if (!c.t.alive) continue;
+    chainCount++;
+    const bonus = 50 * chainCount;
+    chainBonus += bonus;
+    G.score += bonus;
+    killTarget(c.t);
+    G.shake = Math.min(1.2, G.shake + 0.12);
+  }
+  if (!chainQueue.length && chainCount) {
+    if (chainCount >= 2) message('', `CHAIN x${chainCount}  +${chainBonus}`, 1.6);
+    chainCount = 0; chainBonus = 0;
+  }
+}
+
 function killTarget(t) {
   t.alive = false;
   t.obj.visible = false;
   G.score += t.score;
   if (t.kind === 'drone') { explode(t.pos, 1.3); scene.remove(t.obj); }
   else if (t.kind === 'tower') explode(t.pos, 2);
-  else if (t.kind === 'pod') { explode(t.pos, 2.2); flash(t.pos, 9000, 0.6, 0x60e0ff); for (let i = 0; i < 40; i++) emit(t.pos, tmp.randomDirection().multiplyScalar(rand(10, 30)), rand(0.4, 0.9), 0.4, 1.1, 1.5); }
+  else if (t.kind === 'pod' && t.repair) {
+    explode(t.pos, 1);
+    flash(t.pos, 6000, 0.6, 0x60ff90);
+    for (let i = 0; i < 40; i++) emit(t.pos, tmp.randomDirection().multiplyScalar(rand(8, 24)), rand(0.4, 0.9), 0.4, 1.5, 0.6);
+    if (G.shields < SHIELD_MAX && G.state === 'playing') { G.shields++; message('', '+1 SHIELD', 1.2); Sfx.lock(); }
+    else message('', 'SHIELDS FULL', 1);
+  }
+  else if (t.kind === 'pod') {
+    explode(t.pos, 2.2);
+    flash(t.pos, 9000, 0.6, 0x60e0ff);
+    for (let i = 0; i < 40; i++) emit(t.pos, tmp.randomDirection().multiplyScalar(rand(10, 30)), rand(0.4, 0.9), 0.4, 1.1, 1.5);
+    queueChain(t);
+  }
   else explode(t.pos, 1.4);
 }
 
@@ -1197,6 +1250,7 @@ function frame() {
   updateAim();
   updateTargets(dt);
   updateProjectiles(dt);
+  updateChains(dt);
   updateParticles(dt);
   updateState(dt);
   updateHUD(dt);
@@ -1216,6 +1270,6 @@ hud.hi.textContent = G.best;
 frame();
 
 if (DEBUG) {
-  window.__game = { G, player, targets: () => targets, startGame, buildLevel, input, camera, renderer, scene };
+  window.__game = { G, player, targets: () => targets, killTarget, startGame, buildLevel, input, camera, renderer, scene };
 }
 })();
